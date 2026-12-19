@@ -19,8 +19,3 @@ def call_price(S, K, T, r, sigma):
 def put_price(S, K, T, r, sigma):
     d1, d2 = _d1_d2(S, K, T, r, sigma)
     return K * math.exp(-r * T) * norm.cdf(-d2) - S * norm.cdf(-d1)
-
-
-def call_delta(S, K, T, r, sigma):
-    d1, _ = _d1_d2(S, K, T, r, sigma)
-    return norm.cdf(d1)
