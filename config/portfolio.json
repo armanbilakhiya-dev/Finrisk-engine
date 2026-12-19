@@ -1,0 +1,18 @@
+{
+  "portfolio_id": "PTF-TECH-ALPHA",
+  "risk_free_rate": 0.02,
+  "contract_multiplier": 100,
+  "var_confidence": 0.95,
+  "var_window_days": 250,
+  "min_history_days": 30,
+  "stocks": [
+    {"ticker": "AAPL", "qty": 100, "cost_basis": 142.73},
+    {"ticker": "NVDA", "qty": 50, "cost_basis": 143.48}
+  ],
+  "options": [
+    {"id": "AAPL-C150-MAR18", "underlying": "AAPL", "type": "call", "strike": 150.0,
+     "expiry": "2018-03-16", "contracts": 1, "sigma": 0.23, "premium": 8.68},
+    {"id": "NVDA-P140-DEC17", "underlying": "NVDA", "type": "put", "strike": 140.0,
+     "expiry": "2017-12-15", "contracts": 1, "sigma": 0.35, "premium": 10.87}
+  ]
+}
