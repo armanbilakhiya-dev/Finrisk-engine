@@ -1,3 +1,5 @@
+import os
+import argparse
 import csv
 import time
 import redis
@@ -5,8 +7,8 @@ from app.schemas import PriceTick
 
 def get_redis_client() -> redis.Redis:
     return redis.Redis(
-        host="localhost",
-        port=6379,
+        host=os.getenv("REDIS_HOST", "localhost"),
+        port=int(os.getenv("REDIS_PORT", 6379)),
         decode_responses=True
     )
 
@@ -50,6 +52,10 @@ def run_replay(csv_path: str, delay_seconds: float = 1.0) -> None:
             time.sleep(delay_seconds)
 
     client.close()
-if __name__=="__main__":
-    run_replay("data/sample_ticks.csv", delay_seconds=1.0)
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--csv", default="data/sample_ticks.csv")
+    parser.add_argument("--delay", type=float, default=1.0)
+    args = parser.parse_args()
+    run_replay(args.csv, delay_seconds=args.delay)
 
