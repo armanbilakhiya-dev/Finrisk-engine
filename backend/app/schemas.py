@@ -9,7 +9,7 @@ class PriceTick(BaseModel):
 
 class PositionMetric(BaseModel):
     ticker: str
-    current_price: float =Field(gt=0)
+    current_price: float =Field(ge=0)
     position_pnl: float
 
 class PortfolioMetricsUpdate(BaseModel):
