@@ -19,6 +19,8 @@ class PortfolioMetricsUpdate(BaseModel):
     var_1d: float
     total_delta: float
     positions: List[PositionMetric]
+    exposure: float = 0.0
+    drawdown: float = 0.0
 
 class AlertEvent(BaseModel):
     event_type :Literal["alert_triggered", "alert_acknowledged", "alert_resolved"]

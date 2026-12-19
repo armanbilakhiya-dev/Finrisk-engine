@@ -48,6 +48,16 @@ async def get_portfolio_metrics(portfolio_id: str):
         raise HTTPException(status_code=404, detail=f"Metrics not found for {portfolio_id}")
     return json.loads(cached_data)
 
+@app.get("/alerts", response_model=list[AlertEvent])
+async def get_alerts():
+    client = get_redis_client()
+    alerts = []
+    for key in client.scan_iter("alert_state:*"):
+        raw = client.get(key)
+        if raw:
+            alerts.append(AlertEvent(**json.loads(raw)))
+    client.close()
+    return alerts
 
 @app.patch(
     "/alerts/{alert_id}/acknowledge",
