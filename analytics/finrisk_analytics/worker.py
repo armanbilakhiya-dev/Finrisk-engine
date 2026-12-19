@@ -34,6 +34,7 @@ def get_redis_client():
         host=os.getenv("REDIS_HOST", "localhost"),
         port=int(os.getenv("REDIS_PORT", 6379)),
         decode_responses=True,
+        socket_timeout=30,      # must be longer than the 5 s XREAD block below
     )
 
 
@@ -120,7 +121,10 @@ def run(client, engine, stream=TICKS_STREAM):
     print(f"Analytics worker listening on {stream} (already published up to {done_id or 'nothing'})...")
     try:
         while True:
-            resp = client.xread({stream: last_id}, count=100, block=5000)
+            try:
+                resp = client.xread({stream: last_id}, count=100, block=5000)
+            except redis.exceptions.TimeoutError:
+                continue            # idle, not an error
             if not resp:
                 continue
             for _, messages in resp:
