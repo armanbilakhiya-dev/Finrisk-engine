@@ -1,0 +1,18 @@
+[package]
+name = "finrisk_rs"
+version = "0.1.0"
+edition = "2021"
+description = "Monte Carlo P&L kernel for FinRisk Engine"
+
+[lib]
+name = "finrisk_rs"
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+libm = "0.2"
+pyo3 = { version = "0.27", optional = true }
+numpy = { version = "0.27", optional = true }
+
+[features]
+python = ["dep:pyo3", "dep:numpy"]
+extension-module = ["python", "pyo3/extension-module"]

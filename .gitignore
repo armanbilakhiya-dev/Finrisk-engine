@@ -3,3 +3,5 @@ venv/
 .env
 .pytest_cache/
 .venv/
+analytics/rust/target/
+*.so
