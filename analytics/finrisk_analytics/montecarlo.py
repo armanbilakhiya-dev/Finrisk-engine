@@ -3,13 +3,17 @@
 Layout:
   bs_price_vec      vectorised Black-Scholes (numpy), intrinsic value if expired
   mc_pnl_kernel     pure numeric kernel: arrays and scalars in, P&L per path out
-  monte_carlo_var   readable wrapper (added in the next step)
+  monte_carlo_var   readable wrapper
 
 The kernel takes the standard normals z from the caller. A Rust version
 with the same signature can then be compared to this one to machine precision.
 """
 import numpy as np
+import pandas as pd
 from scipy.special import ndtr          # ndtr(x) = 0.5 * erfc(-x / sqrt(2))
+
+from finrisk_analytics.portfolio import _as_date, _value_option
+from finrisk_analytics.risk import log_returns
 
 
 def bs_price_vec(S, K, T, r, sigma, is_call):
@@ -91,3 +95,77 @@ def mc_pnl_kernel(z, spots, chol, horizon_days, stock_qty, opt_under, opt_is_cal
                               opt_sigma, opt_is_call)
         pnl = pnl + (values - opt_value0) @ opt_size
     return pnl
+
+
+def monte_carlo_var(config, prices, as_of, history, n_paths=100_000,
+                    horizon_days=1, seed=None, confidence=None):
+    """Monte Carlo VaR and expected shortfall by full revaluation.
+
+    Same inputs as portfolio.compute_metrics, plus:
+      n_paths, horizon_days, seed (None = fresh randomness), confidence
+      (None = config["var_confidence"]).
+    Returns negative dollars, like parametric_var. Options that have already
+    expired at as_of are settled, so they carry no risk and are skipped.
+    """
+    conf = config["var_confidence"] if confidence is None else confidence
+    if not 0.0 < conf < 1.0:
+        raise ValueError(f"confidence must be between 0 and 1, got {conf}")
+    if n_paths < 1:
+        raise ValueError(f"n_paths must be at least 1, got {n_paths}")
+    if horizon_days < 1:
+        raise ValueError(f"horizon_days must be at least 1, got {horizon_days}")
+
+    as_of = _as_date(as_of)
+    mult = config["contract_multiplier"]
+    rate = config["risk_free_rate"]
+
+    stock_qty_by = {}
+    for s in config["stocks"]:
+        stock_qty_by[s["ticker"]] = stock_qty_by.get(s["ticker"], 0.0) + s["qty"]
+    live = [o for o in config["options"] if (_as_date(o["expiry"]) - as_of).days > 0]
+
+    assets = list(stock_qty_by)
+    for o in live:
+        if o["underlying"] not in assets:
+            assets.append(o["underlying"])
+    if not assets:
+        raise ValueError("No live positions to simulate")
+
+    # History: only days up to as_of, so future data can never leak in
+    hist = history.loc[:pd.Timestamp(as_of)]
+    missing = set(assets) - set(hist.columns)
+    if missing:
+        raise ValueError(f"No price history for {sorted(missing)}")
+    rets = log_returns(hist[assets]).tail(config["var_window_days"])
+    if len(rets) < config["min_history_days"]:
+        raise ValueError(
+            f"Need at least {config['min_history_days']} days of returns, got {len(rets)}")
+    cov = rets.cov().to_numpy()
+    try:
+        chol = np.linalg.cholesky(cov)
+    except np.linalg.LinAlgError as exc:
+        raise ValueError("Covariance matrix is not positive definite "
+                         "(an asset may be constant or perfectly correlated)") from exc
+
+    spots = np.array([prices[t] for t in assets], dtype=np.float64)
+    stock_qty = np.array([stock_qty_by.get(t, 0.0) for t in assets], dtype=np.float64)
+    opt_under = np.array([assets.index(o["underlying"]) for o in live], dtype=np.int64)
+    opt_is_call = np.array([o["type"] == "call" for o in live], dtype=bool)
+    opt_strike = np.array([o["strike"] for o in live], dtype=np.float64)
+    opt_T = np.array([(_as_date(o["expiry"]) - as_of).days / 365.0 for o in live],
+                     dtype=np.float64)
+    opt_sigma = np.array([o["sigma"] for o in live], dtype=np.float64)
+    opt_size = np.array([o["contracts"] * mult for o in live], dtype=np.float64)
+    opt_value0 = np.array(
+        [_value_option(o, prices[o["underlying"]], rate, as_of)[0] for o in live],
+        dtype=np.float64)
+
+    rng = np.random.default_rng(seed)
+    z = rng.standard_normal((n_paths, len(assets)))
+    pnl = mc_pnl_kernel(z, spots, chol, horizon_days, stock_qty, opt_under, opt_is_call,
+                        opt_strike, opt_T, opt_sigma, opt_size, opt_value0, rate)
+
+    var = float(np.percentile(pnl, (1.0 - conf) * 100.0))
+    es = float(pnl[pnl <= var].mean())
+    return {"var": var, "expected_shortfall": es, "confidence": conf,
+            "horizon_days": horizon_days, "n_paths": n_paths}
