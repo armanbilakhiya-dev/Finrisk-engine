@@ -2,12 +2,16 @@
 
 Layout:
   bs_price_vec      vectorised Black-Scholes (numpy), intrinsic value if expired
-  mc_pnl_kernel     pure numeric kernel: arrays and scalars in, P&L per path out
+  mc_pnl_kernel_numpy  pure numeric kernel (NumPy reference): arrays and scalars in, P&L out
+  mc_pnl_kernel        dispatcher: Rust kernel (finrisk_rs) if built, else the NumPy one
+                       (FINRISK_USE_RUST=0 forces NumPy)
   monte_carlo_var   readable wrapper
 
 The kernel takes the standard normals z from the caller. A Rust version
 with the same signature can then be compared to this one to machine precision.
 """
+import os
+
 import numpy as np
 import pandas as pd
 from scipy.special import ndtr          # ndtr(x) = 0.5 * erfc(-x / sqrt(2))
@@ -62,7 +66,7 @@ def _validate(z, spots, chol, stock_qty, opt_under, opt_is_call,
         raise ValueError("opt_under holds an asset index out of range")
 
 
-def mc_pnl_kernel(z, spots, chol, horizon_days, stock_qty, opt_under, opt_is_call,
+def mc_pnl_kernel_numpy(z, spots, chol, horizon_days, stock_qty, opt_under, opt_is_call,
                   opt_strike, opt_T, opt_sigma, opt_size, opt_value0, rate):
     """P&L per simulated path (float64, length n_paths).
 
@@ -95,6 +99,55 @@ def mc_pnl_kernel(z, spots, chol, horizon_days, stock_qty, opt_under, opt_is_cal
                               opt_sigma, opt_is_call)
         pnl = pnl + (values - opt_value0) @ opt_size
     return pnl
+
+
+def _rust_module():
+    """The compiled finrisk_rs module, or None if switched off or not installed.
+
+    FINRISK_USE_RUST=0 forces the NumPy kernel. Read on every call, so tests can change it.
+    """
+    if os.environ.get("FINRISK_USE_RUST", "1") == "0":
+        return None
+    try:
+        import finrisk_rs
+    except ImportError:
+        return None
+    return finrisk_rs
+
+
+def kernel_backend():
+    """'rust' or 'numpy': which kernel mc_pnl_kernel would use right now."""
+    return "numpy" if _rust_module() is None else "rust"
+
+
+def mc_pnl_kernel(z, spots, chol, horizon_days, stock_qty, opt_under, opt_is_call,
+                  opt_strike, opt_T, opt_sigma, opt_size, opt_value0, rate):
+    """P&L per path. Rust kernel when available, else mc_pnl_kernel_numpy.
+
+    Same arguments and results (to about 1e-11) either way. Inputs are converted and
+    validated here before the Rust call, so the ValueErrors are the same too.
+    """
+    rs = _rust_module()
+    if rs is None:
+        return mc_pnl_kernel_numpy(z, spots, chol, horizon_days, stock_qty, opt_under,
+                                   opt_is_call, opt_strike, opt_T, opt_sigma, opt_size,
+                                   opt_value0, rate)
+    z = np.asarray(z, dtype=np.float64)
+    spots = np.asarray(spots, dtype=np.float64)
+    chol = np.asarray(chol, dtype=np.float64)
+    stock_qty = np.asarray(stock_qty, dtype=np.float64)
+    opt_under = np.asarray(opt_under, dtype=np.int64)
+    opt_is_call = np.asarray(opt_is_call, dtype=bool)
+    opt_strike = np.asarray(opt_strike, dtype=np.float64)
+    opt_T = np.asarray(opt_T, dtype=np.float64)
+    opt_sigma = np.asarray(opt_sigma, dtype=np.float64)
+    opt_size = np.asarray(opt_size, dtype=np.float64)
+    opt_value0 = np.asarray(opt_value0, dtype=np.float64)
+    _validate(z, spots, chol, stock_qty, opt_under, opt_is_call,
+              opt_strike, opt_T, opt_sigma, opt_size, opt_value0)
+    return rs.mc_pnl_kernel(z, spots, chol, float(horizon_days), stock_qty, opt_under,
+                            opt_is_call, opt_strike, opt_T, opt_sigma, opt_size,
+                            opt_value0, float(rate))
 
 
 def monte_carlo_var(config, prices, as_of, history, n_paths=100_000,
