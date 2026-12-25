@@ -1,3 +1,4 @@
+import redis
 from app.schemas import PortfolioMetricsUpdate
 from app.replay import get_redis_client
 from app.alerts import evaluate_portfolio_rules
@@ -12,11 +13,15 @@ def run_worker(stream_name: str = "portfolio_metrics") -> None:
 
     try:
         while True:
-            response = client.xread(
-                streams={stream_name: last_id},
-                count=10,
-                block=5000
-            )
+            try:
+                response = client.xread(
+                    streams={stream_name: last_id},
+                    count=10,
+                    block=5000
+                )
+            except redis.exceptions.TimeoutError:
+                continue
+
             if not response:
                 continue
 
