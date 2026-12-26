@@ -1,0 +1,46 @@
+{
+ "offered_ticks_per_s": 50.0,
+ "n_ticks": 1500,
+ "warmup_discarded": 50,
+ "publish_seconds": 29.980480483000065,
+ "alerts_observed": 1500,
+ "alerts_matched": 1500,
+ "metrics_total": 1500,
+ "db_rows": 1500,
+ "backend_throughput_msgs_per_s": 27.36456989512324,
+ "tick_to_alert_ms": {
+  "p50": 13297.68505859375,
+  "p95": 23728.395385742188,
+  "p99": 24631.474951171876,
+  "max": 24858.22607421875,
+  "n": 1450
+ },
+ "metric_to_alert_ms": {
+  "p50": 13291.18505859375,
+  "p95": 23722.395385742188,
+  "p99": 24625.494951171873,
+  "max": 24853.22607421875,
+  "n": 1450
+ },
+ "drift_ms": 18070.2109375,
+ "rule": "one rule, always breaches, cooldown 0; real alert_rules restored afterwards",
+ "scope": "tick -> analytics worker -> Arman's worker (throwaway DB) -> alert evaluation; NOT delivery to a browser",
+ "meta": {
+  "date": "2026-12-26T14:16:00",
+  "cpu_model": "Intel(R) Core(TM) i5-6200U CPU @ 2.30GHz",
+  "physical_cores": "2",
+  "logical_cpus": 4,
+  "governor": "powersave",
+  "power_profile": "performance",
+  "epp": "performance",
+  "ac_online": "1",
+  "python": "3.14.4",
+  "numpy": "2.5.5",
+  "scipy": "1.18.1",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "git_commit": "b7408ac",
+  "git_dirty": true,
+  "rayon_threads_requested": "n/a",
+  "openblas_threads_env": "unset"
+ }
+}
