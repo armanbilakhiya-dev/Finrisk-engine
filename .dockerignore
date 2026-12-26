@@ -1,0 +1,11 @@
+.git
+**/.env
+**/.env.*
+**/.venv
+**/venv
+**/__pycache__
+**/.pytest_cache
+**/*.so
+**/all_stocks_5yr.csv
+analytics/rust/target
+analytics/benchmarks
