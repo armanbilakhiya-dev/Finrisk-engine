@@ -62,6 +62,8 @@ def machine_info(threads_label):
         "physical_cores": cores,
         "logical_cpus": os.cpu_count(),
         "governor": read_first("/sys/devices/system/cpu/cpu0/cpufreq/scaling_governor"),
+        "power_profile": sh("powerprofilesctl get"),
+        "epp": read_first("/sys/devices/system/cpu/cpu0/cpufreq/energy_performance_preference"),
         "ac_online": sh("cat /sys/class/power_supply/AC*/online"),
         "python": platform.python_version(),
         "numpy": np.__version__,
