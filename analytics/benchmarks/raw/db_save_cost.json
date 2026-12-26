@@ -1,0 +1,52 @@
+{
+ "results": {
+  "connect_close": {
+   "n": 300,
+   "mean_ms": 13.288340476664567,
+   "p50_ms": 13.065817500091725,
+   "p95_ms": 14.405640349923488,
+   "p99_ms": 18.228258879883,
+   "max_ms": 24.132774000008794,
+   "calls_per_s_at_mean": 75.25394173607181
+  },
+  "save_metrics_snapshot (new connection per call)": {
+   "n": 300,
+   "mean_ms": 28.40612537667842,
+   "p50_ms": 27.596768000080374,
+   "p95_ms": 36.43695384997727,
+   "p99_ms": 39.79435307998074,
+   "max_ms": 44.10465999990265,
+   "calls_per_s_at_mean": 35.20367479688044
+  },
+  "comparison: one open connection, insert + commit": {
+   "n": 300,
+   "mean_ms": 2.203404143331227,
+   "p50_ms": 1.835045000007085,
+   "p95_ms": 4.220003600005384,
+   "p99_ms": 6.082975890089981,
+   "max_ms": 7.198018999815758,
+   "calls_per_s_at_mean": 453.84320576258216
+  }
+ },
+ "rows_in_bench_db": 640,
+ "expected_rows": 640,
+ "scope": "Postgres only (throwaway DB finrisk_bench); no Redis, no alert evaluation",
+ "meta": {
+  "date": "2026-12-26T13:27:51",
+  "cpu_model": "Intel(R) Core(TM) i5-6200U CPU @ 2.30GHz",
+  "physical_cores": "2",
+  "logical_cpus": 4,
+  "governor": "powersave",
+  "power_profile": "balanced",
+  "epp": "balance_performance",
+  "ac_online": "1",
+  "python": "3.14.4",
+  "numpy": "2.5.5",
+  "scipy": "1.18.1",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "git_commit": "e3d434c",
+  "git_dirty": true,
+  "rayon_threads_requested": "n/a",
+  "openblas_threads_env": "unset"
+ }
+}

@@ -1,0 +1,46 @@
+         1116989 function calls (1094024 primitive calls) in 1.954 seconds
+
+   Ordered by: cumulative time
+   List reduced from 607 to 20 due to restriction <20>
+
+   ncalls  tottime  percall  cumtime  percall filename:lineno(function)
+        1    0.002    0.002    1.954    1.954 profile_on_tick.py:39(one_pass)
+      300    0.016    0.000    1.951    0.007 worker.py:56(on_tick)
+      300    0.029    0.000    1.731    0.006 portfolio.py:60(compute_metrics)
+      300    0.008    0.000    0.685    0.002 risk.py:19(log_returns)
+      300    0.008    0.000    0.420    0.001 frame.py:8583(dropna)
+      600    0.004    0.000    0.289    0.000 portfolio.py:47(_value_option)
+      303    0.004    0.000    0.274    0.001 frame.py:4283(__getitem__)
+     1584    0.082    0.000    0.270    0.000 _distn_infrastructure.py:2135(cdf)
+      902    0.006    0.000    0.239    0.000 indexing.py:1327(__getitem__)
+     3001    0.026    0.000    0.222    0.000 managers.py:410(apply)
+      300    0.010    0.000    0.202    0.001 indexing.py:977(__setitem__)
+      600    0.004    0.000    0.199    0.000 indexing.py:1900(_getitem_axis)
+      300    0.005    0.000    0.182    0.001 base.py:6539(_get_indexer_strict)
+      601    0.009    0.000    0.159    0.000 generic.py:4048(take)
+      600    0.002    0.000    0.155    0.000 _decorators.py:327(wrapper)
+  302/301    0.001    0.000    0.153    0.001 common.py:122(new_method)
+      300    0.001    0.000    0.150    0.001 arraylike.py:233(__truediv__)
+      300    0.005    0.000    0.149    0.000 frame.py:10128(_arith_method)
+      600    0.005    0.000    0.146    0.000 generic.py:6591(astype)
+     2484    0.028    0.000    0.145    0.000 _distn_infrastructure.py:613(argsreduce)
+
+
+         1116989 function calls (1094024 primitive calls) in 1.954 seconds
+
+   Ordered by: internal time
+   List reduced from 607 to 10 due to restriction <10>
+
+   ncalls  tottime  percall  cumtime  percall filename:lineno(function)
+     1584    0.082    0.000    0.270    0.000 _distn_infrastructure.py:2135(cdf)
+204822/202720    0.068    0.000    0.103    0.000 {built-in method builtins.isinstance}
+     9472    0.053    0.000    0.053    0.000 {method 'reduce' of 'numpy.ufunc' objects}
+     2184    0.041    0.000    0.049    0.000 _stride_tricks_impl.py:447(_broadcast_to)
+    12308    0.036    0.000    0.054    0.000 base.py:657(_simple_new)
+     4500    0.031    0.000    0.031    0.000 {built-in method builtins.round}
+      300    0.029    0.000    1.731    0.006 portfolio.py:60(compute_metrics)
+      900    0.028    0.000    0.065    0.000 construction.py:580(sanitize_array)
+     2484    0.028    0.000    0.145    0.000 _distn_infrastructure.py:613(argsreduce)
+     3001    0.026    0.000    0.222    0.000 managers.py:410(apply)
+
+
