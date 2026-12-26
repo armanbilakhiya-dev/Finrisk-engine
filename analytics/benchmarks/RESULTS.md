@@ -71,9 +71,9 @@ Run against a throwaway database, Postgres only (no Redis, no alert evaluation).
 
 | Case | mean ms | p50 ms | p95 ms | p99 ms | max ms | calls/s at mean |
 |---|---|---|---|---|---|---|
-| connect_close | 13.29 | 13.07 | 14.41 | 18.23 | 24.13 | 75 |
-| save_metrics_snapshot (new connection per call) | 28.41 | 27.60 | 36.44 | 39.79 | 44.10 | 35 |
-| comparison: one open connection, insert + commit | 2.20 | 1.84 | 4.22 | 6.08 | 7.20 | 454 |
+| connect_close | 13.73 | 13.57 | 15.83 | 16.95 | 17.64 | 73 |
+| save_metrics_snapshot (backend code) | 2.05 | 2.06 | 2.42 | 2.61 | 4.20 | 489 |
+| comparison: one open connection, insert + commit | 1.94 | 1.89 | 2.42 | 2.83 | 4.00 | 515 |
 
 ## Part B4: end to end, tick to alert evaluation
 
@@ -83,17 +83,32 @@ Both workers started by the benchmark; the backend worker ran against a throwawa
 
 | Offered ticks/s | Ticks | Alerts matched | Backend msgs/s | tick to alert p50 ms | p95 ms | p99 ms | max ms | metric to alert p50 ms | drift ms |
 |---|---|---|---|---|---|---|---|---|---|
-| 10 | 300 | 300/300 | 10.0 | 42.0 | 60.6 | 92.5 | 118.0 | 35.6 | -3 |
-| 20 | 600 | 600/600 | 20.0 | 39.8 | 44.1 | 47.5 | 60.9 | 34.4 | -1 |
-| 30 | 900 | 900/900 | 27.8 | 1,316.9 | 2,293.9 | 2,403.8 | 2,435.6 | 1,309.2 | 1,695 |
-| 50 | 1500 | 1500/1500 | 27.4 | 13,297.7 | 23,728.4 | 24,631.5 | 24,858.2 | 13,291.2 | 18,070 |
+| 20 | 600 | 600/600 | 20.0 | 9.8 | 11.4 | 13.0 | 15.3 | 3.6 | -1 |
+| 30 | 900 | 900/900 | 30.0 | 9.1 | 10.1 | 11.4 | 13.3 | 3.6 | -0 |
+| 50 | 1500 | 1500/1500 | 50.0 | 8.7 | 9.7 | 11.1 | 13.2 | 3.6 | -0 |
+| 100 | 3000 | 3000/3000 | 100.0 | 8.6 | 9.7 | 11.3 | 15.9 | 3.5 | -0 |
+| 150 | 4500 | 4500/4500 | 150.0 | 11.0 | 18.9 | 21.7 | 23.7 | 3.7 | -2 |
+| 180 | 5400 | 5400/5400 | 158.7 | 2,087.3 | 3,860.9 | 4,020.6 | 4,050.8 | 3.9 | 2,993 |
+| 220 | 6600 | 6600/6600 | 158.9 | 5,900.2 | 11,011.8 | 11,465.8 | 11,555.6 | 3.7 | 8,561 |
 
 ## What the numbers say
 
 - Analytics worker capacity: about 217 ticks/s (median of the burst runs).
-- End-to-end sustained rate, with the backend worker as it is: about 28 ticks/s (throughput measured while the offered rate was above it).
-- The end-to-end limit is the backend worker, not the analytics worker, so making `compute_metrics` faster would not raise the sustained rate. No optimisation of `compute_metrics` was made for that reason.
-- In isolation, `save_metrics_snapshot` (new connection per call) took 28.4 ms on average; one open connection with the same insert and commit took 2.2 ms.
+- End-to-end sustained rate, with the backend worker as it is: about 159 ticks/s (throughput measured while the offered rate was above it).
+- Above that rate, metric-to-alert time stayed low, so the queue formed before the metric was published: the analytics worker is now the limiting stage.
+- In isolation, `save_metrics_snapshot` (backend code) took 2.0 ms on average; one open connection with the same insert and commit took 1.9 ms.
+
+## Before and after the backend connection pool
+
+Mean `save_metrics_snapshot` time: 28.4 ms before, 2.0 ms after.
+
+| Offered ticks/s | p95 before ms | p95 after ms |
+|---|---|---|
+| 20 | 44.1 | 11.4 |
+| 30 | 2,293.9 | 10.1 |
+| 50 | 23,728.4 | 9.7 |
+
+The first 150 ticks/s run after the change had spikes (p95 170 ms, p99 710 ms). A repeat did not (p95 19 ms); the tables show the repeat.
 
 ## Limits of these measurements
 

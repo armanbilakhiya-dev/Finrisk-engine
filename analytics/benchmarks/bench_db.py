@@ -1,4 +1,4 @@
-"""Cost of save_metrics_snapshot (Arman's: new connection per call) in isolation.
+"""Cost of save_metrics_snapshot (Arman's) in isolation.
 
 Runs against a THROWAWAY database (finrisk_bench), so the real metrics_history is untouched.
 Run from analytics/ with .venv active and every other FinRisk process stopped.
@@ -50,7 +50,7 @@ def connect_close():
 
 init_db()
 res = {"connect_close": timed(connect_close),
-       "save_metrics_snapshot (new connection per call)": timed(lambda: save_metrics_snapshot(metrics))}
+       "save_metrics_snapshot (backend code)": timed(lambda: save_metrics_snapshot(metrics))}
 
 conn = get_db_connection()
 cur = conn.cursor()
