@@ -6,10 +6,10 @@ Measured on one laptop (Intel(R) Core(TM) i5-6200U CPU @ 2.30GHz, 2 cores / 4 th
 |---|---|
 | Monte Carlo kernel, Rust vs NumPy (1,000,000 paths, identical inputs) | 2.1x faster |
 | Monte Carlo, Rust generating its own normals (4 threads) vs NumPy | 4.5x faster |
-| Analytics worker capacity (Redis in, Redis out) | about 217 ticks/s |
+| Analytics worker capacity (Redis in, Redis out) | about 259 ticks/s |
 | Tick-to-metric latency p95 at 150 ticks/s | 5 ms |
-| Tick-to-metric latency p95 at 200 ticks/s | 58 ms |
-| End-to-end sustained rate (analytics worker + backend worker + Postgres) | about 159 ticks/s |
-| Tick-to-alert-evaluation latency p95 at 150 ticks/s | 19 ms |
+| Tick-to-metric latency p95 at 200 ticks/s | 4 ms |
+| End-to-end sustained rate (analytics worker + backend worker + Postgres) | about 189 ticks/s |
+| Tick-to-alert-evaluation latency p95 at 180 ticks/s | 24 ms |
 
 Tick-to-alert is measured to the moment the alert rule is evaluated, not delivery to a browser. With all processes on one machine, the analytics worker is now the limiting stage. Numbers come from a single laptop and should not be read as typical of other hardware.

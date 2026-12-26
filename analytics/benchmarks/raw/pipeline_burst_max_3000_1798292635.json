@@ -1,0 +1,36 @@
+{
+ "mode": "burst",
+ "offered_ticks_per_s": null,
+ "n_ticks": 3000,
+ "warmup_discarded": 50,
+ "publish_seconds": 0.11348219499996048,
+ "achieved_ticks_per_s": 259.0933052187665,
+ "queueing_delay_ms": {
+  "p50": 5884.5,
+  "p95": 10950.199999999999,
+  "p99": 11402.039999999999,
+  "max": 11513.0,
+  "n": 2950
+ },
+ "drift_ms": 8422.0,
+ "scope": "analytics worker + real Redis only; no backend worker, DB or alerts",
+ "meta": {
+  "date": "2026-12-26T19:13:55",
+  "cpu_model": "Intel(R) Core(TM) i5-6200U CPU @ 2.30GHz",
+  "physical_cores": "2",
+  "logical_cpus": 4,
+  "governor": "powersave",
+  "power_profile": "performance",
+  "epp": "performance",
+  "ac_online": "1",
+  "python": "3.14.4",
+  "numpy": "2.5.5",
+  "scipy": "1.18.1",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "git_commit": "6bf5a08",
+  "git_dirty": true,
+  "rayon_threads_requested": "n/a",
+  "openblas_threads_env": "unset",
+  "redis_version": "7.4.12"
+ }
+}

@@ -203,17 +203,28 @@ if db:
 if lines:
     sections.append("## What the numbers say\n\n" + "\n".join(lines))
 
-old = {d["offered_ticks_per_s"]: d for _, d in load("before_pool/alertpath_*.json")}
-old_db = read("before_pool/db_save_cost.json")
-rows = [[num(r, 0), num(old[r]["tick_to_alert_ms"]["p95"]), num(d["tick_to_alert_ms"]["p95"])]
-        for r, d in alert.items() if r in old]
-sections.append(
-    "## Before and after the backend connection pool\n\n"
-    f"Mean `save_metrics_snapshot` time: {old_db['results']['save_metrics_snapshot (new connection per call)']['mean_ms']:.1f} ms "
-    f"before, {db['results']['save_metrics_snapshot (backend code)']['mean_ms']:.1f} ms after.\n\n"
-    + table(["Offered ticks/s", "p95 before ms", "p95 after ms"], rows)
-    + "\n\nThe first 150 ticks/s run after the change had spikes (p95 170 ms, p99 710 ms). "
-      "A repeat did not (p95 19 ms); the tables show the repeat.")
+pre = latest_by_rate("before_pool/alertpath_*.json")
+mid = latest_by_rate("before_speedup/alertpath_*.json")
+
+def p95_table(a, b):
+    return table(["Offered ticks/s", "p95 before ms", "p95 after ms"],
+                 [[num(r, 0), num(a[r]["tick_to_alert_ms"]["p95"]), num(b[r]["tick_to_alert_ms"]["p95"])]
+                  for r in b if r in a])
+
+old_db = read("before_pool/db_save_cost.json")["results"]["save_metrics_snapshot (new connection per call)"]
+new_db = db["results"]["save_metrics_snapshot (backend code)"]
+sections.append("## Change 1: backend connection pool\n\n"
+                f"Mean `save_metrics_snapshot` time: {old_db['mean_ms']:.1f} ms before, {new_db['mean_ms']:.1f} ms after.\n\n"
+                + p95_table(pre, mid))
+
+old_cap = statistics.median(d["achieved_ticks_per_s"] for _, d in load("before_speedup/pipeline_burst_*.json"))
+old_prof = read("before_speedup/profile_on_tick.json")
+sections.append("## Change 2: faster analytics calculation\n\n"
+                "Log returns are computed over the VaR window only, and SciPy's `ndtr`/`ndtri` replace the "
+                "`norm` wrappers. All 300 demo outputs were identical before and after.\n\n"
+                f"Median `on_tick`: {old_prof['median_ms']:.2f} ms before, {prof['median_ms']:.2f} ms after. "
+                f"Worker capacity: {old_cap:.0f} ticks/s before, {facts['analytics_capacity']:.0f} after.\n\n"
+                + p95_table(mid, alert))
 
 sections.append(
     "## Limits of these measurements\n\n"
@@ -225,9 +236,7 @@ sections.append(
     "- Latencies have 1 ms resolution (Redis stream IDs).\n"
     "- The always-breaching alert rule is the heaviest alert path; the real rules fire rarely, so the "
     "real ceiling could be somewhat higher.\n"
-    "- Tick-to-alert is measured to alert evaluation, not to a browser.\n"
-    "- The stage-1 runs at 50 and 100 ticks/s were taken before the power-profile fields were "
-    "recorded in the metadata.")
+    "- Tick-to-alert is measured to alert evaluation, not to a browser.\n")
 
 sections.append(
     "## Reproduce\n\n```\ncd analytics && source .venv/bin/activate\n"

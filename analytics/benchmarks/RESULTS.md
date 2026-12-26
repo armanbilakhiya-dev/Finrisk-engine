@@ -41,7 +41,7 @@ Portfolio: the real 2 stocks + 2 options, as of 2017-09-15. Before any timing, b
 
 | median ms | p95 ms | p99 ms | max ms | ceiling at median (ticks/s) |
 |---|---|---|---|---|
-| 4.00 | 7.62 | 9.54 | 11.80 | 250 |
+| 2.55 | 3.19 | 3.81 | 5.05 | 392 |
 
 ## Part B2: analytics worker against a real Redis
 
@@ -51,19 +51,16 @@ The 300 real demo ticks, repeated to reach N, published into `market_ticks`; a f
 
 | Ticks | Achieved ticks/s | p50 delay ms | p95 delay ms | max delay ms |
 |---|---|---|---|---|
-| 3000 | 216.5 | 7,062 | 13,120 | 13,795 |
-| 3000 | 217.9 | 7,096 | 13,045 | 13,712 |
-| 3000 | 210.0 | 7,415 | 13,562 | 14,244 |
+| 3000 | 259.1 | 5,884 | 10,950 | 11,513 |
+| 3000 | 261.1 | 5,830 | 10,850 | 11,429 |
+| 3000 | 257.7 | 5,929 | 11,017 | 11,587 |
 
 **Paced** (ticks published at a fixed rate): this measures latency while the worker keeps up. `drift` is the median latency of the last quarter minus the first quarter; a large positive value means a queue was growing and the rate was above capacity. The first 50 ticks are discarded.
 
 | Offered ticks/s | Ticks | Achieved ticks/s | p50 ms | p95 ms | p99 ms | max ms | drift ms |
 |---|---|---|---|---|---|---|---|
-| 50 | 1000 | 50.0 | 5 | 6 | 7 | 8 | 0 |
-| 100 | 1500 | 100.0 | 5 | 6 | 7 | 10 | 0 |
-| 150 | 1500 | 150.0 | 5 | 5 | 7 | 11 | -1 |
-| 200 | 2000 | 199.7 | 24 | 58 | 69 | 71 | 9 |
-| 260 | 3000 | 213.8 | 1,408 | 2,450 | 2,510 | 2,519 | 1,834 |
+| 150 | 1500 | 150.0 | 4 | 5 | 5 | 6 | 0 |
+| 200 | 2000 | 200.1 | 3 | 4 | 9 | 17 | 0 |
 
 ## Part B3: Postgres write cost of the backend worker's `save_metrics_snapshot`
 
@@ -83,22 +80,19 @@ Both workers started by the benchmark; the backend worker ran against a throwawa
 
 | Offered ticks/s | Ticks | Alerts matched | Backend msgs/s | tick to alert p50 ms | p95 ms | p99 ms | max ms | metric to alert p50 ms | drift ms |
 |---|---|---|---|---|---|---|---|---|---|
-| 20 | 600 | 600/600 | 20.0 | 9.8 | 11.4 | 13.0 | 15.3 | 3.6 | -1 |
-| 30 | 900 | 900/900 | 30.0 | 9.1 | 10.1 | 11.4 | 13.3 | 3.6 | -0 |
-| 50 | 1500 | 1500/1500 | 50.0 | 8.7 | 9.7 | 11.1 | 13.2 | 3.6 | -0 |
-| 100 | 3000 | 3000/3000 | 100.0 | 8.6 | 9.7 | 11.3 | 15.9 | 3.5 | -0 |
-| 150 | 4500 | 4500/4500 | 150.0 | 11.0 | 18.9 | 21.7 | 23.7 | 3.7 | -2 |
-| 180 | 5400 | 5400/5400 | 158.7 | 2,087.3 | 3,860.9 | 4,020.6 | 4,050.8 | 3.9 | 2,993 |
-| 220 | 6600 | 6600/6600 | 158.9 | 5,900.2 | 11,011.8 | 11,465.8 | 11,555.6 | 3.7 | 8,561 |
+| 150 | 4500 | 4500/4500 | 150.0 | 8.5 | 9.6 | 11.7 | 17.2 | 3.6 | -0 |
+| 180 | 5400 | 5400/5400 | 180.0 | 13.8 | 23.7 | 58.0 | 160.0 | 3.9 | -1 |
+| 220 | 6600 | 6600/6600 | 188.4 | 2,590.7 | 4,862.4 | 5,034.6 | 5,076.9 | 3.7 | 3,776 |
+| 260 | 7800 | 7800/7800 | 189.4 | 5,740.7 | 10,699.7 | 11,120.8 | 11,223.0 | 3.9 | 8,326 |
 
 ## What the numbers say
 
-- Analytics worker capacity: about 217 ticks/s (median of the burst runs).
-- End-to-end sustained rate, with the backend worker as it is: about 159 ticks/s (throughput measured while the offered rate was above it).
+- Analytics worker capacity: about 259 ticks/s (median of the burst runs).
+- End-to-end sustained rate, with the backend worker as it is: about 189 ticks/s (throughput measured while the offered rate was above it).
 - Above that rate, metric-to-alert time stayed low, so the queue formed before the metric was published: the analytics worker is now the limiting stage.
 - In isolation, `save_metrics_snapshot` (backend code) took 2.0 ms on average; one open connection with the same insert and commit took 1.9 ms.
 
-## Before and after the backend connection pool
+## Change 1: backend connection pool
 
 Mean `save_metrics_snapshot` time: 28.4 ms before, 2.0 ms after.
 
@@ -108,7 +102,17 @@ Mean `save_metrics_snapshot` time: 28.4 ms before, 2.0 ms after.
 | 30 | 2,293.9 | 10.1 |
 | 50 | 23,728.4 | 9.7 |
 
-The first 150 ticks/s run after the change had spikes (p95 170 ms, p99 710 ms). A repeat did not (p95 19 ms); the tables show the repeat.
+## Change 2: faster analytics calculation
+
+Log returns are computed over the VaR window only, and SciPy's `ndtr`/`ndtri` replace the `norm` wrappers. All 300 demo outputs were identical before and after.
+
+Median `on_tick`: 4.00 ms before, 2.55 ms after. Worker capacity: 217 ticks/s before, 259 after.
+
+| Offered ticks/s | p95 before ms | p95 after ms |
+|---|---|---|
+| 150 | 18.9 | 9.6 |
+| 180 | 3,860.9 | 23.7 |
+| 220 | 11,011.8 | 4,862.4 |
 
 ## Limits of these measurements
 
@@ -118,7 +122,7 @@ The first 150 ticks/s run after the change had spikes (p95 170 ms, p99 710 ms). 
 - Latencies have 1 ms resolution (Redis stream IDs).
 - The always-breaching alert rule is the heaviest alert path; the real rules fire rarely, so the real ceiling could be somewhat higher.
 - Tick-to-alert is measured to alert evaluation, not to a browser.
-- The stage-1 runs at 50 and 100 ticks/s were taken before the power-profile fields were recorded in the metadata.
+
 
 ## Reproduce
 
