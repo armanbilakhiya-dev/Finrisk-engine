@@ -1,0 +1,9 @@
+{
+ "ticks_timed": 900,
+ "median_ms": 4.000477000772662,
+ "p95_ms": 7.616239401431812,
+ "p99_ms": 9.543740759927458,
+ "max_ms": 11.79626900011499,
+ "ceiling_ticks_per_s_at_median": 249.97019100643686,
+ "scope": "AnalyticsEngine.on_tick only: no Redis, no JSON, no printing"
+}

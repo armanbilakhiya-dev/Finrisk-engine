@@ -9,6 +9,7 @@ Units, so nothing is a surprise later:
           Divide by 365 for "per calendar day".
 """
 import math
+from scipy.special import ndtr
 from scipy.stats import norm
 
 from finrisk_analytics.pricing import _d1_d2
@@ -16,12 +17,12 @@ from finrisk_analytics.pricing import _d1_d2
 
 def call_delta(S, K, T, r, sigma):
     d1, _ = _d1_d2(S, K, T, r, sigma)
-    return norm.cdf(d1)
+    return ndtr(d1)
 
 
 def put_delta(S, K, T, r, sigma):
     d1, _ = _d1_d2(S, K, T, r, sigma)
-    return norm.cdf(d1) - 1.0
+    return ndtr(d1) - 1.0
 
 
 def gamma(S, K, T, r, sigma):
@@ -39,10 +40,10 @@ def vega(S, K, T, r, sigma):
 def call_theta(S, K, T, r, sigma):
     d1, d2 = _d1_d2(S, K, T, r, sigma)
     decay = -S * norm.pdf(d1) * sigma / (2 * math.sqrt(T))
-    return decay - r * K * math.exp(-r * T) * norm.cdf(d2)
+    return decay - r * K * math.exp(-r * T) * ndtr(d2)
 
 
 def put_theta(S, K, T, r, sigma):
     d1, d2 = _d1_d2(S, K, T, r, sigma)
     decay = -S * norm.pdf(d1) * sigma / (2 * math.sqrt(T))
-    return decay + r * K * math.exp(-r * T) * norm.cdf(-d2)
+    return decay + r * K * math.exp(-r * T) * ndtr(-d2)

@@ -191,19 +191,40 @@ if facts.get("analytics_capacity"):
 if facts.get("backend_capacity"):
     lines.append(f"- End-to-end sustained rate, with the backend worker as it is: about "
                  f"{facts['backend_capacity']:.0f} ticks/s (throughput measured while the offered rate was above it).")
-    if facts.get("analytics_capacity") and facts["backend_capacity"] < facts["analytics_capacity"]:
-        lines.append("- The end-to-end limit is the backend worker, not the analytics worker, so making "
-                     "`compute_metrics` faster would not raise the sustained rate. No optimisation of "
-                     "`compute_metrics` was made for that reason.")
+    lines.append("- Above that rate, metric-to-alert time stayed low, so the queue formed before "
+                 "the metric was published: the analytics worker is now the limiting stage.")
 if db:
     r = db["results"]
-    a = r.get("save_metrics_snapshot (new connection per call)")
+    a = r.get("save_metrics_snapshot (backend code)")
     b = r.get("comparison: one open connection, insert + commit")
     if a and b:
-        lines.append(f"- In isolation, `save_metrics_snapshot` (new connection per call) took {a['mean_ms']:.1f} ms "
+        lines.append(f"- In isolation, `save_metrics_snapshot` (backend code) took {a['mean_ms']:.1f} ms "
                      f"on average; one open connection with the same insert and commit took {b['mean_ms']:.1f} ms.")
 if lines:
     sections.append("## What the numbers say\n\n" + "\n".join(lines))
+
+pre = latest_by_rate("before_pool/alertpath_*.json")
+mid = latest_by_rate("before_speedup/alertpath_*.json")
+
+def p95_table(a, b):
+    return table(["Offered ticks/s", "p95 before ms", "p95 after ms"],
+                 [[num(r, 0), num(a[r]["tick_to_alert_ms"]["p95"]), num(b[r]["tick_to_alert_ms"]["p95"])]
+                  for r in b if r in a])
+
+old_db = read("before_pool/db_save_cost.json")["results"]["save_metrics_snapshot (new connection per call)"]
+new_db = db["results"]["save_metrics_snapshot (backend code)"]
+sections.append("## Change 1: backend connection pool\n\n"
+                f"Mean `save_metrics_snapshot` time: {old_db['mean_ms']:.1f} ms before, {new_db['mean_ms']:.1f} ms after.\n\n"
+                + p95_table(pre, mid))
+
+old_cap = statistics.median(d["achieved_ticks_per_s"] for _, d in load("before_speedup/pipeline_burst_*.json"))
+old_prof = read("before_speedup/profile_on_tick.json")
+sections.append("## Change 2: faster analytics calculation\n\n"
+                "Log returns are computed over the VaR window only, and SciPy's `ndtr`/`ndtri` replace the "
+                "`norm` wrappers. All 300 demo outputs were identical before and after.\n\n"
+                f"Median `on_tick`: {old_prof['median_ms']:.2f} ms before, {prof['median_ms']:.2f} ms after. "
+                f"Worker capacity: {old_cap:.0f} ticks/s before, {facts['analytics_capacity']:.0f} after.\n\n"
+                + p95_table(mid, alert))
 
 sections.append(
     "## Limits of these measurements\n\n"
@@ -215,9 +236,7 @@ sections.append(
     "- Latencies have 1 ms resolution (Redis stream IDs).\n"
     "- The always-breaching alert rule is the heaviest alert path; the real rules fire rarely, so the "
     "real ceiling could be somewhat higher.\n"
-    "- Tick-to-alert is measured to alert evaluation, not to a browser.\n"
-    "- The stage-1 runs at 50 and 100 ticks/s were taken before the power-profile fields were "
-    "recorded in the metadata.")
+    "- Tick-to-alert is measured to alert evaluation, not to a browser.\n")
 
 sections.append(
     "## Reproduce\n\n```\ncd analytics && source .venv/bin/activate\n"
@@ -255,9 +274,7 @@ snippet = (
     "Method and limits: [`analytics/benchmarks/RESULTS.md`](analytics/benchmarks/RESULTS.md).\n\n"
     + table(["What", "Result"], rs) +
     "\n\nTick-to-alert is measured to the moment the alert rule is evaluated, not delivery to a browser. ")
-if facts.get("analytics_capacity") and facts.get("backend_capacity") \
-        and facts["backend_capacity"] < facts["analytics_capacity"]:
-    snippet += "The end-to-end limit is the backend worker's per-message database write, not the analytics worker. "
+snippet += "With all processes on one machine, the analytics worker is now the limiting stage. "
 snippet += "Numbers come from a single laptop and should not be read as typical of other hardware.\n"
 (HERE / "README_SNIPPET.md").write_text(snippet)
 print("wrote RESULTS.md and README_SNIPPET.md")

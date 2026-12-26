@@ -1,5 +1,5 @@
 import math
-from scipy.stats import norm
+from scipy.special import ndtr
 
 
 def _d1_d2(S, K, T, r, sigma):
@@ -13,9 +13,9 @@ def _d1_d2(S, K, T, r, sigma):
 
 def call_price(S, K, T, r, sigma):
     d1, d2 = _d1_d2(S, K, T, r, sigma)
-    return S * norm.cdf(d1) - K * math.exp(-r * T) * norm.cdf(d2)
+    return S * ndtr(d1) - K * math.exp(-r * T) * ndtr(d2)
 
 
 def put_price(S, K, T, r, sigma):
     d1, d2 = _d1_d2(S, K, T, r, sigma)
-    return K * math.exp(-r * T) * norm.cdf(-d2) - S * norm.cdf(-d1)
+    return K * math.exp(-r * T) * ndtr(-d2) - S * ndtr(-d1)

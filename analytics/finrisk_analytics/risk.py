@@ -11,7 +11,7 @@ Conventions, so nothing is a surprise later:
 """
 import numpy as np
 import pandas as pd
-from scipy.stats import norm
+from scipy.special import ndtri
 
 TRADING_DAYS = 252
 
@@ -46,7 +46,7 @@ def parametric_var(exposures, cov_daily, confidence=0.95, horizon_days=1):
     w = np.asarray(exposures, dtype=float)
     cov = np.atleast_2d(np.asarray(cov_daily, dtype=float))
     portfolio_sigma = np.sqrt(w @ cov @ w)
-    z = norm.ppf(confidence)
+    z = ndtri(confidence)
     return float(-z * portfolio_sigma * np.sqrt(horizon_days))
 
 

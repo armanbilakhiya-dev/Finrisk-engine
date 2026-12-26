@@ -101,7 +101,11 @@ def compute_metrics(config, prices, as_of, history, peak_pnl=0.0):
     if missing:
         raise ValueError(f"No price history for {sorted(missing)}")
     cols = list(exposures)
-    rets = log_returns(hist[cols]).tail(config["var_window_days"])
+    window = config["var_window_days"]
+    # only the newest rows matter; 10 spare cover rows dropped for a missing price
+    rets = log_returns(hist[cols].tail(window + 10)).tail(window)
+    if len(rets) < window:                      # many gaps or short history: use it all
+        rets = log_returns(hist[cols]).tail(window)
     if len(rets) < config["min_history_days"]:
         raise ValueError(f"Need at least {config['min_history_days']} days of returns, got {len(rets)}")
     w = [exposures[c] for c in cols]
