@@ -97,3 +97,30 @@ def test_break_gaps_leaves_a_continuous_run_alone():
     df = pd.DataFrame({"live_pnl": [1.0, 2.0, 3.0], "var_1d": [-1.0, -2.0, -3.0], "total_delta": [1.0] * 3}, index=idx)
     assert shaping.break_gaps(df).equals(df)
     assert len(shaping.break_gaps(df.iloc[:1])) == 1
+
+
+def test_data_age_uses_the_newest_row():
+    rows = [{"recorded_at": "2026-12-19T11:00:00+00:00"}, {"recorded_at": "2026-12-19T11:00:05+00:00"}]
+    now = pd.Timestamp("2026-12-19T11:00:08Z")
+    assert shaping.data_age_seconds(rows, now) == pytest.approx(3.0)
+    assert shaping.data_age_seconds([], now) is None
+
+
+def test_freshness_switches_to_demo_mode_after_the_limit():
+    assert shaping.freshness(None) is None
+    assert shaping.freshness(shaping.STALE_AFTER_SECONDS)[0] is False
+    stale, text = shaping.freshness(shaping.STALE_AFTER_SECONDS + 1)
+    assert stale and "Demo mode" in text
+
+
+def test_thresholds_only_for_the_same_metric_and_portfolio():
+    df = pd.DataFrame({"live_pnl": [1.0, 2.0], "var_1d": [-1.0, -2.0]})
+    rules = {
+        "R1": {"metric": "var_1d", "portfolio_id": "P", "threshold_value": -500},
+        "R2": {"metric": "var_1d", "portfolio_id": "OTHER", "threshold_value": -900},
+        "R3": {"metric": "exposure", "portfolio_id": "P", "threshold_value": 1},
+    }
+    out = shaping.with_thresholds(df, "var_1d", rules, "P")
+    assert list(out.columns) == ["var_1d", "threshold R1"]
+    assert out["threshold R1"].tolist() == [-500.0, -500.0]
+    assert list(shaping.with_thresholds(df, "live_pnl", rules, "P").columns) == ["live_pnl"]

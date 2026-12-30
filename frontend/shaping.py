@@ -90,3 +90,34 @@ def break_gaps(df, max_gap_seconds=5.0):
         return df
     empty = pd.DataFrame(float("nan"), index=pd.DatetimeIndex(breaks, name=df.index.name), columns=df.columns)
     return pd.concat([df, empty]).sort_index()
+
+
+STALE_AFTER_SECONDS = 10.0
+CHARTED_METRICS = ("live_pnl", "var_1d")
+
+
+def data_age_seconds(rows, now):
+    """Seconds between the newest stored snapshot and `now` (timezone-aware), or None."""
+    if not rows:
+        return None
+    stamps = pd.to_datetime([r["recorded_at"] for r in rows], format="ISO8601", utc=True)
+    return max((pd.Timestamp(now) - stamps.max()).total_seconds(), 0.0)
+
+
+def freshness(age):
+    """(is_stale, message) for the status line, or None when there is no data yet."""
+    if age is None:
+        return None
+    if age > STALE_AFTER_SECONDS:
+        return True, (f"Demo mode: no new data for {age:,.0f} s. "
+                      "The replay has probably finished; these are the last values.")
+    return False, f"Live: last snapshot {age:,.0f} s ago."
+
+
+def with_thresholds(df, metric, rules, portfolio_id):
+    """One chart's data: the metric plus a flat column for each matching rule."""
+    out = df[[metric]].copy()
+    for rule_id, rule in sorted(rules.items()):
+        if rule["metric"] == metric and rule["portfolio_id"] == portfolio_id:
+            out[f"threshold {rule_id}"] = float(rule["threshold_value"])
+    return out

@@ -1,5 +1,6 @@
 """FinRisk dashboard. Run with:  streamlit run app.py"""
-from datetime import datetime
+import os
+from datetime import datetime, timezone
 
 import streamlit as st
 
@@ -20,7 +21,9 @@ with st.sidebar:
     portfolio_id = st.text_input("Portfolio id", value=api.default_portfolio())
     refresh = st.slider("Refresh every (seconds)", 1, 10, 1)
     history_points = st.slider("History points", 50, 500, 200, step=50)
-    st.caption(f"API: {api.base_url()}")
+    # api.base_url() is an internal Docker name, so the browser link needs its own address
+    public_api = os.getenv("PUBLIC_API_URL", "http://localhost:8000").rstrip("/")
+    st.markdown(f"[API docs]({public_api}/docs)")
 
     st.header("New alert rule")
     with st.form("rule_form"):
@@ -32,13 +35,16 @@ with st.sidebar:
         cooldown = st.number_input("Cooldown (seconds)", min_value=0, value=60, step=5)
         submitted = st.form_submit_button("Create rule")
     if submitted:
+        rule = {
+            "rule_id": rule_id, "portfolio_id": portfolio_id, "rule_name": rule_name,
+            "metric": metric, "operator": operator,
+            "threshold_value": float(threshold), "cooldown_seconds": int(cooldown),
+        }
         try:
-            ok, message = api.post_rule({
-                "rule_id": rule_id, "portfolio_id": portfolio_id, "rule_name": rule_name,
-                "metric": metric, "operator": operator,
-                "threshold_value": float(threshold), "cooldown_seconds": int(cooldown),
-            })
+            ok, message = api.post_rule(rule)
             (st.success if ok else st.error)(message)
+            if ok:      # the API has no GET /rules, so remember them for this browser session
+                st.session_state.setdefault("rules", {})[rule_id] = rule
         except api.ApiError as exc:
             st.error(str(exc))
 
@@ -74,6 +80,10 @@ def render_live(portfolio_id, history_points):
         return
 
     st.caption(f"Last poll {datetime.now():%H:%M:%S}")
+    status = shaping.freshness(shaping.data_age_seconds(history, datetime.now(timezone.utc)))
+    if status:
+        stale, text = status
+        (st.warning if stale else st.caption)(text)
     if metrics is None:
         st.info("Waiting for the first tick. Start the analytics worker, then the replay.")
     else:
@@ -89,10 +99,12 @@ def render_live(portfolio_id, history_points):
     if not df.empty:
         left, right = st.columns(2)
         left.subheader("P&L history")
-        left.line_chart(df["live_pnl"])
+        rules = st.session_state.get("rules", {})
+        left.line_chart(shaping.with_thresholds(df, "live_pnl", rules, portfolio_id))
         right.subheader("1-day VaR history")
-        right.line_chart(df["var_1d"])
-        st.caption("The x-axis is the wall-clock time each snapshot was stored, not the market date.")
+        right.line_chart(shaping.with_thresholds(df, "var_1d", rules, portfolio_id))
+        st.caption("The x-axis is the wall-clock time each snapshot was stored, not the market date. "
+                   "Threshold lines cover only rules created in this browser session.")
 
     render_alerts(alerts)
 
