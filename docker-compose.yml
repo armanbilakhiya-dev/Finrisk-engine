@@ -99,5 +99,19 @@ services:
       backend-worker:
         condition: service_started
 
+  frontend:
+    build:
+      context: .
+      dockerfile: frontend/Dockerfile
+    container_name: finrisk-frontend
+    ports:
+      - "8501:8501"
+    environment:
+      API_URL: http://backend-api:8000
+    depends_on:
+      backend-api:
+        condition: service_started
+    restart: on-failure
+
 volumes:
   timescale_data:
