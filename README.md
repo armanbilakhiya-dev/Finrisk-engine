@@ -134,3 +134,7 @@ To build the Rust kernel locally, see [`analytics/rust/README.md`](analytics/rus
 
 - Arman Bilakhiya ([armanbilakhiya-dev](https://github.com/armanbilakhiya-dev)): replay, API, storage, alert lifecycle, backend services and the database connection pool.
 - Moksh Kharwa ([Moksh-Kharwa-1](https://github.com/Moksh-Kharwa-1)): pricing and risk analytics, Rust kernel, benchmarks, dashboard and the analytics speed-up.
+
+## Licence
+
+The code is under the [MIT License](LICENSE). The licence does not cover the Kaggle price data.
