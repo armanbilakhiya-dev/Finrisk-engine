@@ -79,6 +79,15 @@ Method and full tables: [`analytics/benchmarks/RESULTS.md`](analytics/benchmarks
 
 Two changes moved the end-to-end rate from about 28 ticks/s to about 189: a Postgres connection pool in the backend (to about 159), then a faster analytics calculation.
 
+## VaR backtest
+
+1-day VaR on 100 AAPL and 50 NVDA over 1,008 test days (February 2014 to February 2018), 250-day window.
+
+- At 95%, parametric, historical and Monte Carlo VaR were not rejected by the Kupiec test.
+- At 99%, parametric and Monte Carlo VaR were rejected (17 breaches, 10.1 expected, p = 0.046). Historical VaR was not (15 breaches).
+
+Full tables and limits: [`analytics/backtests/RESULTS.md`](analytics/backtests/RESULTS.md). Run it with `python analytics/scripts/run_backtest.py` in the analytics environment.
+
 ## Design decisions
 
 - **Caller-supplied normals.** The Rust kernel can take the same random numbers as NumPy, so the two are compared directly (maximum difference 6.9e-12 over 100,000 paths in the benchmark run).
@@ -88,7 +97,7 @@ Two changes moved the end-to-end rate from about 28 ticks/s to about 189: a Post
 
 ## Tests
 
-On 30 December 2026: analytics 113 passed, frontend 23 passed, backend 3 passed.
+On 30 December 2026: analytics 132 passed, frontend 23 passed, backend 3 passed.
 
 With the virtual environments below set up, run `python -m pytest` inside `analytics/`, `frontend/` or `backend/`.
 
