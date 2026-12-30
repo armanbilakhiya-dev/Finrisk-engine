@@ -57,3 +57,8 @@ def test_page_survives_unreachable_api(monkeypatch):
     at = run_page(monkeypatch, error=api.ApiError("Cannot reach the API at x."))
     assert not at.exception
     assert any("Cannot reach" in e.value for e in at.error)
+
+
+def test_page_says_demo_mode_when_data_is_old(monkeypatch):
+    at = run_page(monkeypatch)
+    assert any("Demo mode" in w.value for w in at.warning)
