@@ -43,7 +43,7 @@ jobs:
           cargo test --locked --manifest-path rust/Cargo.toml
           pip install maturin -c constraints.txt
           maturin build --release --locked -m rust/Cargo.toml -i python --out dist
-          true
+          pip install --no-deps dist/*.whl
       - name: Check which kernel is active
         run: |
           python -c "from finrisk_analytics.montecarlo import kernel_backend as k; assert k() == '${{ matrix.rust && 'rust' || 'numpy' }}', k()"
