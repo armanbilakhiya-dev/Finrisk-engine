@@ -102,7 +102,7 @@ Full tables and limits: [`analytics/backtests/RESULTS.md`](analytics/backtests/R
 
 ## Tests
 
-On 30 December 2026: analytics 132 passed, frontend 23 passed, backend 3 passed.
+On 31 December 2026: analytics 132 passed, frontend 27 passed, backend 3 passed.
 
 With the virtual environments below set up, run `python -m pytest` inside `analytics/`, `frontend/` or `backend/`.
 
