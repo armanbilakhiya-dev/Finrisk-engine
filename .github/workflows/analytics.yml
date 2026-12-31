@@ -1,0 +1,50 @@
+name: analytics
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        rust: [true, false]
+    env:
+      FINRISK_USE_RUST: ${{ matrix.rust && '1' || '0' }}
+    defaults:
+      run:
+        working-directory: analytics
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.14.4"
+          cache: pip
+          cache-dependency-path: |
+            analytics/requirements*.txt
+            analytics/constraints.txt
+      - run: pip install -r requirements-dev.txt -c constraints.txt
+      - if: matrix.rust
+        uses: actions/cache@v6
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            analytics/rust/target
+          key: cargo-1.100.1-${{ runner.os }}-${{ hashFiles('analytics/rust/Cargo.lock') }}
+      - if: matrix.rust
+        name: Build and test Rust
+        run: |
+          rustup toolchain install 1.100.1 --profile minimal
+          rustup default 1.100.1
+          cargo test --locked --manifest-path rust/Cargo.toml
+          pip install maturin -c constraints.txt
+          maturin build --release --locked -m rust/Cargo.toml -i python --out dist
+          pip install --no-deps dist/*.whl
+      - name: Check which kernel is active
+        run: |
+          python -c "from finrisk_analytics.montecarlo import kernel_backend as k; assert k() == '${{ matrix.rust && 'rust' || 'numpy' }}', k()"
+      - run: python -m pytest -rs

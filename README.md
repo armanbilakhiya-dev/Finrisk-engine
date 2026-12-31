@@ -1,5 +1,10 @@
 # FinRisk Engine
 
+[![analytics](https://github.com/armanbilakhiya-dev/Finrisk-engine/actions/workflows/analytics.yml/badge.svg?branch=main)](https://github.com/armanbilakhiya-dev/Finrisk-engine/actions/workflows/analytics.yml)
+[![frontend](https://github.com/armanbilakhiya-dev/Finrisk-engine/actions/workflows/frontend.yml/badge.svg?branch=main)](https://github.com/armanbilakhiya-dev/Finrisk-engine/actions/workflows/frontend.yml)
+[![backend](https://github.com/armanbilakhiya-dev/Finrisk-engine/actions/workflows/backend.yml/badge.svg?branch=main)](https://github.com/armanbilakhiya-dev/Finrisk-engine/actions/workflows/backend.yml)
+[![docker](https://github.com/armanbilakhiya-dev/Finrisk-engine/actions/workflows/docker.yml/badge.svg?branch=main)](https://github.com/armanbilakhiya-dev/Finrisk-engine/actions/workflows/docker.yml)
+
 A two-person streaming portfolio risk system. A replay service publishes historical daily prices to Redis Streams, an analytics worker computes live P&L, Greeks and Value-at-Risk, a backend stores history and evaluates alert rules, and a Streamlit dashboard shows the result.
 
 ![Dashboard](docs/images/dashboard.png)
